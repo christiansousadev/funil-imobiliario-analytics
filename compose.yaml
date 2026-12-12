@@ -1,0 +1,41 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: analitico
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_analytics_demo}
+      METABASE_DB_PASSWORD: ${METABASE_DB_PASSWORD:-local_metadata_demo}
+      LEITOR_PASSWORD: ${LEITOR_PASSWORD:-local_leitura_demo}
+    volumes:
+      - dados:/var/lib/postgresql/data
+      - ./infra/init.sql:/docker-entrypoint-initdb.d/10-painel.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d analitico"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  analytics:
+    build: .
+    environment:
+      PGHOST: db
+      PGPASSWORD: ${POSTGRES_PASSWORD:-local_analytics_demo}
+    depends_on:
+      db:
+        condition: service_healthy
+  metabase:
+    image: metabase/metabase:v0.54.10
+    ports:
+      - "127.0.0.1:${PORTA_METABASE:-3000}:3000"
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_HOST: db
+      MB_DB_PORT: 5432
+      MB_DB_DBNAME: metadados
+      MB_DB_USER: metadata_app
+      MB_DB_PASS: ${METABASE_DB_PASSWORD:-local_metadata_demo}
+      MB_ANON_TRACKING_ENABLED: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  dados:

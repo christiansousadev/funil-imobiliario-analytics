@@ -1,0 +1,18 @@
+name: funil
+version: '1.0.0'
+config-version: 2
+profile: funil
+vars:
+  corte: '2026-05-01'
+models:
+  funil:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table
+      +schema: painel
+      +grants:
+        select: [leitor_painel]
+seeds:
+  funil:
+    +quote_columns: false

@@ -1,0 +1,14 @@
+version: 2
+unit_tests:
+  - name: canal_sem_venda_conserva_investimento
+    model: funil_por_canal
+    given:
+      - input: ref('oportunidade_etapas')
+        rows:
+          - {mes: '2026-04-01', canal: Canal Teste, corte: '2026-05-01', oportunidade_id: T1, visita: null, proposta: null, venda: null}
+      - input: ref('stg_investimentos')
+        rows:
+          - {mes: '2026-04-01', canal: Canal Teste, valor: 15.00}
+    expect:
+      rows:
+        - {canal: Canal Teste, captacoes: 1, vendas: 0, investimento: 15.00, custo_por_venda: null}

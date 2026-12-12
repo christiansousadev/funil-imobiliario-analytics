@@ -1,0 +1,12 @@
+version: 2
+models:
+  - name: oportunidade_etapas
+    description: Uma oportunidade e suas primeiras etapas válidas antes do corte UTC.
+    columns:
+      - name: oportunidade_id
+        tests: [unique, not_null]
+  - name: funil_por_canal
+    description: Contagens por coorte de captação e canal original.
+    columns:
+      - name: investimento
+        tests: [not_null]

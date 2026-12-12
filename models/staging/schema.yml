@@ -1,0 +1,35 @@
+version: 2
+models:
+  - name: stg_oportunidades
+    columns:
+      - name: oportunidade_id
+        tests: [unique, not_null]
+      - name: canal
+        tests: [not_null]
+      - name: captada_em
+        tests: [not_null]
+  - name: stg_eventos
+    columns:
+      - name: evento_id
+        tests: [unique, not_null]
+      - name: oportunidade_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_oportunidades')
+              field: oportunidade_id
+      - name: etapa
+        tests:
+          - accepted_values:
+              values: ['visita','proposta','venda']
+          - not_null
+      - name: ocorrido_em
+        tests: [not_null]
+  - name: stg_investimentos
+    columns:
+      - name: mes
+        tests: [not_null]
+      - name: canal
+        tests: [not_null]
+      - name: valor
+        tests: [not_null]
