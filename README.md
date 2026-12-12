@@ -1,47 +1,57 @@
-# Funil imobiliário por canal
+# Real estate conversion by acquisition channel
 
-Acompanhe seis oportunidades fictícias desde a captação até a venda. A análise combina etapas de CRM e investimento por canal em PostgreSQL, transforma os dados com dbt e disponibiliza medidas de conversão e custo por venda no Metabase local.
+[![Ler em português (PT-BR)](docs/readme-pt-br.svg)](README.pt-BR.md)
 
-## Subir e testar
+Both channels generated one sale in April 2026. Why did one cost R$40 and the other R$300? This local analytics project joins CRM milestones with marketing spend for six fictional opportunities. PostgreSQL stores the data, dbt builds and tests the metrics, and Metabase displays them.
 
-Com Docker e Compose v2 na raiz deste projeto:
+![April dashboard in Metabase with channel conversion, funnel counts and cost per sale](painel/funil-abril.png)
 
-```powershell
+*Select Portal Aurora to see the cost per sale rise from R$170 across all channels to R$300 for that channel.*
+
+## Build the dataset and open the dashboard
+
+Use Docker with Compose v2. Run the commands in PowerShell at the repository root. To use a different host port, set `PORTA_METABASE` in a local copy of [.env.example](.env.example) named `.env` before startup.
+
+~~~powershell
 docker compose build analytics
 docker compose up -d --wait db
 docker compose run --rm analytics dbt build --target local
 docker compose up -d metabase
-```
+~~~
 
-Abra http://127.0.0.1:3000 e siga [Montar o painel](painel/README.md). Para usar outra porta, ajuste `PORTA_METABASE` em uma cópia de `.env.example`. Os acessos padrão são exclusivos da demonstração local. O banco analítico e o banco de configuração do Metabase são separados. O leitor do painel recebe leitura no esquema analítico final.
+Open [Metabase](http://127.0.0.1:3000) once initialization finishes. Follow the [dashboard setup guide](painel/README.md) to create the cards using the local API or the UI. The reader has SELECT access to the final analytics schema. Dashboard metadata uses a separate database. The credentials are for this local demo only.
 
-`dbt build` carrega os três seeds, cria as tabelas e executa os testes. Para repetir somente a validação, rode `docker compose run --rm analytics dbt test --target local`. Para conferir a consulta pelo terminal:
+## Check the April cohort
 
-```powershell
+| Channel | Leads | Visits | Proposals | Sales | Conversion | Cost per sale |
+|---|---:|---:|---:|---:|---:|---:|
+| Indicação | 2 | 1 | 1 | 1 | 50% | R$40 |
+| Portal Aurora | 4 | 3 | 2 | 1 | 25% | R$300 |
+| All channels | 6 | 4 | 3 | 2 | 33.33% | R$170 |
+
+- [Three CSV seeds](seeds/) supply opportunities, events and spend. The acquisition month determines the cohort. The default cutoff excludes events from May 1, 2026 at midnight UTC onward.
+- [The stage model](models/marts/oportunidade_etapas.sql) requires a visit followed by a proposal and a sale. A1 visited twice but counts once at that stage. B2 has a sale without prior stages and does not count as a conversion.
+- [The channel model](models/marts/funil_por_canal.sql) joins spending after aggregation to avoid duplicating it. Overall cost is R$340 divided by two sales. Cost per sale is undefined when sales are zero.
+
+## Verify in SQL and try a later cutoff
+
+`dbt build` also runs the tests. To repeat them and inspect both the totals and repeated visits, run the following commands. Compare the rows with [abril.csv](esperado/abril.csv).
+
+~~~powershell
+docker compose run --rm analytics dbt test --target local
 docker compose exec -T db psql -U postgres -d analitico -c "SELECT canal, captacoes, visitas, propostas, vendas, conversao_pct, custo_por_venda FROM painel.funil_por_canal ORDER BY canal"
 docker compose exec -T db psql -U postgres -d analitico -c "SELECT oportunidade_id, numero_visitas FROM painel.oportunidade_etapas WHERE numero_visitas > 1"
-```
+~~~
 
-## Referência de abril de 2026
+Move the exclusive cutoff to May 4 to include A4's late sale. The April cohort reaches three sales, 50% conversion and R$113.33 per sale. Inspect the dashboard before restoring the original cutoff with the second command.
 
-![Painel Metabase de abril com conversão, contagens das etapas e custo por venda](painel/funil-abril.png)
-
-| Canal | Captações | Visitas | Propostas | Vendas | Conversão | Custo por venda |
-|---|---:|---:|---:|---:|---:|---:|
-| Indicação | 2 | 1 | 1 | 1 | 50% | R$ 40,00 |
-| Portal Aurora | 4 | 3 | 2 | 1 | 25% | R$ 300,00 |
-| Todos | 6 | 4 | 3 | 2 | 33,33% | R$ 170,00 |
-
-O mês é o da captação. Cada oportunidade entra uma vez por etapa, seguindo a sequência visita, proposta e venda. A1 visitou duas vezes e contribui com apenas uma visita ao funil. B2 tem um evento de venda sem etapas anteriores que não entra na métrica. O investimento é anexado após agregar as oportunidades. Sem vendas, o custo por venda fica indefinido.
-
-A demonstração considera eventos anteriores a 01/05/2026 em UTC. Para um corte exclusivo em 04/05 e o fechamento tardio de A4, execute:
-
-```powershell
+~~~powershell
 docker compose run --rm analytics dbt build --vars "corte: '2026-05-04'"
-```
+docker compose run --rm analytics dbt build
+~~~
 
-A coorte de abril passa a três vendas, 50% de conversão e R$ 113,33 por venda. Rode novamente `docker compose run --rm analytics dbt build` para restaurar o corte padrão. `docker compose down` encerra os serviços e preserva os volumes.
+Rebuild the `analytics` image if you edit project files copied into it. Use `docker compose down` to stop the services while preserving the volumes.
 
-## Estrutura
+---
 
-Os históricos e gastos inventados estão em `seeds/`. Os modelos de preparação e as tabelas finais ficam em `models/`. Os testes SQL e unitários estão em `tests/`, e `esperado/abril.csv` traz o gabarito. As perguntas do painel estão em `painel/`. Alterações no projeto dbt copiado para a imagem exigem novo `docker compose build analytics`.
+[**Developer Christian Sousa**](https://christiansousa.dev)

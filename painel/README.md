@@ -1,25 +1,37 @@
-# Montar o painel no Metabase
+# Set up the Metabase dashboard
 
-## Instalação pela API local
+[![Ler em português (PT-BR)](../docs/readme-pt-br.svg)](README.pt-BR.md)
 
-Crie seu administrador no primeiro acesso ao Metabase. Com o banco analítico carregado e Python 3.12 disponível no host, rode a partir da raiz do repositório:
+Follow the [project quick start](../README.md) to load the data, then create a local administrator in [Metabase](http://127.0.0.1:3000). Choose either setup method below.
 
-```powershell
-python painel/montar.py --usuario seu-email-local@example.test
-```
+![Completed dashboard with the April cohort and both acquisition channels](funil-abril.png)
 
-O script pede a senha do administrador no terminal, cadastra a fonte de leitura, cria três perguntas na coleção “Demonstração de aquisição imobiliária” e imprime o endereço do painel. Uma segunda execução reaproveita os objetos existentes. Se você personalizou a senha do leitor em `.env`, defina o mesmo valor em `LEITOR_PASSWORD` no ambiente do terminal. Passe `--url http://127.0.0.1:PORTA` se estiver usando outra porta.
+## Option 1 · Local API
 
-## Montagem manual e filtros
+Use Python 3.12 on the host. From the repository root, replace the example address with the email used for your local administrator.
 
-Na primeira visita a http://127.0.0.1:3000 configure o administrador local. Adicione uma fonte PostgreSQL com o nome **Funil**, host `db`, porta `5432`, banco `analitico`, usuário `leitor_painel` e a senha de leitura do Compose. A rede interna entrega a conexão sem SSL. Depois da sincronização, confira as duas tabelas no esquema `painel`.
+~~~powershell
+python painel/montar.py --usuario admin@example.test
+~~~
 
-Crie três perguntas SQL nativas nessa fonte e cole os arquivos desta pasta. Para cada pergunta, configure `mes` como variável simples de data e `canal` como variável simples de texto. A cláusula opcional entre colchetes duplos mantém todos os registros quando o filtro estiver vazio.
+[The setup script](montar.py) prompts for your password in the terminal. It registers the read-only source, creates three questions in **Demonstração de aquisição imobiliária** and prints the dashboard URL. Rerunning it reuses existing objects.
 
-| Arquivo | Título | Visualização |
+If you changed the reader password in `.env`, set the same `LEITOR_PASSWORD` in the terminal environment. For a different port, append `--url http://127.0.0.1:PORT` with the actual port number.
+
+## Option 2 · Manual setup
+
+1. Add a PostgreSQL connection named **Funil** with host `db`, port `5432`, database `analitico`, username `leitor_painel` and the Compose reader password. This local connection uses the internal Compose network without SSL.
+2. Wait for the two tables in schema `painel` to appear. Create a native SQL question for each file below. Set `mes` as a basic date variable and `canal` as a basic text variable. Leaving a filter blank skips its optional SQL clause.
+3. Save the questions in the local collection, create **Aquisição imobiliária** and add the cards. Connect both dashboard filters to each card's variables.
+
+| Query | Card title in the demo | Display |
 |---|---|---|
-| `conversao.sql` | Conversão por canal | Barras horizontais com canal e conversão, exibida em escala 0–100 |
-| `etapas.sql` | Etapas do funil | Funil ou barras na ordem definida pela consulta |
-| `custo.sql` | Investimento e custo por venda | Tabela com investimento e custo em BRL |
+| [conversao.sql](conversao.sql) | Conversão por canal | Horizontal bars, 0–100 scale |
+| [etapas.sql](etapas.sql) | Etapas do funil | Funnel or bars in query order |
+| [custo.sql](custo.sql) | Investimento e custo por venda | Table with amounts in BRL |
 
-Salve na coleção local e crie o painel “Aquisição imobiliária”. Adicione as três perguntas e conecte os filtros de mês e canal às variáveis de cada cartão. Selecione 01/04/2026 no mês e aguarde 6 captações, 4 visitas, 3 propostas e 2 vendas. Com Portal Aurora o custo por venda será R$ 300,00. O volume PostgreSQL guarda a configuração e as perguntas.
+Select April 1, 2026 in the month filter. Expect 6 leads, 4 visits, 3 proposals and 2 sales. Filter to **Portal Aurora** and verify R$300 per sale. The PostgreSQL volume retains the questions and dashboard configuration.
+
+---
+
+[**Developer Christian Sousa**](https://christiansousa.dev)
